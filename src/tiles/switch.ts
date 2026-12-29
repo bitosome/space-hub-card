@@ -3,25 +3,16 @@ import { html, nothing, TemplateResult } from 'lit';
 import { pendingIndicator } from '@bitosome/ha-card-ui';
 import { actionHandler } from '../action-handler-directive';
 import { buildTileGlow, LOCK_GLOW, STATIC_GLOW, SMART_PLUG_GLOW } from '../glow';
+import { isEntityUnavailable } from '../shared/availability';
+import { entityStateText } from '../shared/state-text';
 
 const joinClasses = (...parts: Array<string | false | null | undefined>): string => parts.filter(Boolean).join(' ');
 
-const renderTemplateInfo = (lines: string[], cls: string): TemplateResult | typeof nothing => {
-  if (!Array.isArray(lines) || !lines.length) return nothing;
-  const normalized = lines
-    .map((line) => {
-      const text = line === undefined || line === null ? '' : String(line);
-      return { text, trimmed: text.trim() };
-    })
-    .filter((entry) => entry.trimmed.length > 0)
-    .slice(0, 2);
-  if (!normalized.length) return nothing;
-  return html`
-    <div class=${cls}>
-      ${normalized.map((entry) => html`<span>${entry.text}</span>`)}
-    </div>
-  `;
-};
+/** Rendered `info_templates` lines, blank ones dropped. */
+const infoLines = (values: unknown[]): string[] => values
+  .map((value) => (value === undefined || value === null ? '' : String(value).trim()))
+  .filter(Boolean)
+  .slice(0, 2);
 
 export function renderSwitchRows(host: any, rows?: any[]): TemplateResult | typeof nothing {
   if (!rows || !rows.length) return nothing;
@@ -91,28 +82,27 @@ export function renderSwitchTile(host: any, sw: any): TemplateResult {
   };
   const iconDim = toPx(iconSize);
   const nameDim = toPx(nameSize);
-  const iconStyle = iconDim ? `--switch-icon-size:${iconDim};width:${iconDim};height:${iconDim};--mdc-icon-size:${iconDim};` : '';
+  const discStyle = iconDim ? `--switch-icon-size:${iconDim};` : '';
   const nameStyle = `${nameWeight ? `font-weight:${nameWeight};` : ''}${nameDim ? `font-size:${nameDim};` : ''}`;
-  const chipStyle = `${iconDim ? `--switch-icon-size:${iconDim};` : ''}${nameWeight ? `font-weight:${nameWeight};` : ''}${nameDim ? `--chip-text-font-size:${nameDim};font-size:${nameDim};` : ''}`;
-  const hasChip = typeof customElements !== 'undefined' && !!customElements.get('ha-chip');
   const hasControlBtn = typeof customElements !== 'undefined' && !!customElements.get('ha-control-button');
   const typeClass = isSmart ? 'smart' : (isSecurity ? 'lock' : '');
   const stateClass = on ? 'on' : 'off';
-  const chipClass = joinClasses('switch-chip', typeClass, stateClass);
   const iconClass = joinClasses('switch-icon', typeClass, stateClass);
   const nameClass = joinClasses('name', 'switch-name', typeClass, stateClass);
   const resolvedTemplates = typeof host?._resolveSwitchTemplates === 'function'
     ? host._resolveSwitchTemplates(sw)
     : [];
-  const templateLines = Array.isArray(resolvedTemplates)
-    ? resolvedTemplates.map((entry: any) => (entry && typeof entry === 'object' ? entry.value : entry)).slice(0, 2)
-    : [];
-  const infoOverlay = renderTemplateInfo(templateLines, joinClasses('switch-info', typeClass, stateClass));
+  const lines = infoLines(Array.isArray(resolvedTemplates)
+    ? resolvedTemplates.map((entry: any) => (entry && typeof entry === 'object' ? entry.value : entry))
+    : []);
+  const entityMissing = isEntityUnavailable(host, tap);
+  // A template line without digits is the owner's own wording of the state ("Not closed"):
+  // it takes the place of the state word instead of standing next to it.
+  const ownStateText = entityMissing ? undefined : lines.find((line) => !/\d/.test(line));
+  const stateText = ownStateText ?? entityStateText(host, tap);
+  const readings = lines.filter((line) => line !== ownStateText);
   const pending = matchesStates(sw?.pending_states)
     || (typeof host?._isSwitchPending === 'function' ? host._isSwitchPending(tap) : false);
-  const pendingSpinner = pending
-    ? html`<span class=${joinClasses('switch-pending-spinner', typeClass, stateClass)} aria-hidden="true">${pendingIndicator()}</span>`
-    : nothing;
   const tileClass = joinClasses('switch-tile', typeClass, stateClass, pending && 'pending');
 
   const onAction = (ev: CustomEvent) => {
@@ -124,31 +114,43 @@ export function renderSwitchTile(host: any, sw: any): TemplateResult {
   const pulse = isSecurity ? LOCK_GLOW : (isSmart ? SMART_PLUG_GLOW : STATIC_GLOW);
   const { style: glowStyle, overlay: glowOverlay, unavailable } = buildTileGlow(host, sw, pulse, glowMode as any, on && glowMode !== 'none');
 
+  // The entity itself is fine but something its action needs is not: say so next to the state.
+  const controlMissing = unavailable && !entityMissing;
+  const tileIcon = entityMissing ? 'mdi:alert-circle-outline' : icon;
+  const content = html`
+    <div class="tile-inner">
+      ${tileIcon || pending ? html`
+        <span class=${joinClasses(iconClass, entityMissing && 'unavailable')} style=${discStyle || nothing}>
+          ${pending
+            ? html`<span class=${joinClasses('switch-pending-spinner', typeClass, stateClass)} aria-hidden="true">${pendingIndicator()}</span>`
+            : html`<ha-icon .icon=${tileIcon}></ha-icon>`}
+        </span>
+      ` : nothing}
+      <span class="switch-text">
+        ${displayName ? html`<span class=${nameClass} style=${nameStyle || nothing}>${displayName}</span>` : nothing}
+        ${stateText || controlMissing ? html`
+          <span class="switch-state">
+            ${controlMissing ? html`<ha-icon icon="mdi:alert-circle-outline" title="Control unavailable"></ha-icon>` : nothing}
+            <span>${stateText || 'Control unavailable'}</span>
+          </span>
+        ` : nothing}
+      </span>
+      ${readings.length ? html`
+        <span class=${joinClasses('switch-info', typeClass, stateClass)}>${readings.map((line) => html`<span>${line}</span>`)}</span>
+      ` : nothing}
+    </div>
+  `;
+
   if (hasControlBtn) {
-    const btnCls = joinClasses('switch-tile-btn', typeClass, on ? 'on' : 'off', pending && 'pending');
     return html`
       <div class=${`tile-wrap${unavailable ? ' tile-unavailable' : ''}`}>
         <div class="glow-under" style=${glowStyle}>${glowOverlay}</div>
-        ${infoOverlay}
-        ${pendingSpinner}
         <ha-control-button
-          class=${btnCls}
+          class=${joinClasses('switch-tile-btn', typeClass, stateClass, pending && 'pending')}
           @hass-action=${onAction}
           .actionHandler=${actionHandler({ hasHold: true, hasDoubleClick: !!sw?.double_tap_action })}
           role="button" tabindex="0" aria-busy=${pending ? 'true' : 'false'}
-        >
-          <div class="tile-inner">
-            ${hasChip
-            ? html`<ha-chip class=${chipClass} style=${chipStyle || nothing}>
-                  ${icon ? html`<ha-icon class=${iconClass} .icon=${icon} style=${iconStyle || nothing}></ha-icon>` : nothing}
-                  ${displayName}
-                </ha-chip>`
-              : html`
-                  ${icon ? html`<ha-icon class=${iconClass} .icon=${icon} style=${iconStyle || nothing}></ha-icon>` : nothing}
-                  ${displayName ? html`<div class=${nameClass} style=${nameStyle}>${displayName}</div>` : nothing}
-                `}
-          </div>
-        </ha-control-button>
+        >${content}</ha-control-button>
       </div>
     `;
   }
@@ -159,19 +161,7 @@ export function renderSwitchTile(host: any, sw: any): TemplateResult {
          .actionHandler=${actionHandler({ hasHold: true, hasDoubleClick: !!sw?.double_tap_action })}
          role="button" tabindex="0" aria-busy=${pending ? 'true' : 'false'}>
       <div class="glow-under" style=${glowStyle}>${glowOverlay}</div>
-      ${infoOverlay}
-      ${pendingSpinner}
-      <div class="tile-inner">
-        ${hasChip
-          ? html`<ha-chip class=${chipClass} style=${chipStyle || nothing}>
-              ${icon ? html`<ha-icon class=${iconClass} .icon=${icon} style=${iconStyle || nothing}></ha-icon>` : nothing}
-              ${displayName}
-            </ha-chip>`
-          : html`
-              ${icon ? html`<ha-icon class=${iconClass} .icon=${icon} style=${iconStyle || nothing}></ha-icon>` : nothing}
-              ${displayName ? html`<div class=${nameClass} style=${nameStyle}>${displayName}</div>` : nothing}
-            `}
-      </div>
+      <div class="switch-face">${content}</div>
     </div>
   `;
 }

@@ -7,7 +7,9 @@ The card is designed for dashboards where the first screen should show useful st
 ## Highlights
 
 - Multiple header rows in one card.
-- Main room tile with room name, icon, temperature, humidity, status chips, and light-group control.
+- Main room tile with room name, icon, temperature, humidity, status chips, and light-group control. A card about one room shows it as a plain header; a list of rooms shows every room as its own tile.
+- Every device, AC and thermostat tile names its state in words, next to its colour and glow.
+- The layout follows the card's own width: on a phone, AC and thermostat move under the room and three-across tiles put the icon above the name.
 - Optional weather tile per header row.
 - Optional AC and thermostat companion tiles.
 - Switch rows with `switch`, `smart_plug`, and `lock` styles.
@@ -15,7 +17,7 @@ The card is designed for dashboards where the first screen should show useful st
 - Native Home Assistant action support for tap, hold, and double tap.
 - Scrolling, dragging, interrupted touch gestures and removed cards cancel pending control actions.
 - Switch confirmation dialogs.
-- Live switch info overlays from Home Assistant templates.
+- Live readings on device tiles from Home Assistant templates.
 - Embedded standard Home Assistant cards below switch rows or at the bottom of the card.
 - Unavailable-state pulse detection across configured entities.
 - Visual editor with entity selectors, icon pickers, YAML mode, reordering, and embedded-card editing.
@@ -248,10 +250,10 @@ cards:
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `type` | string | required | Must be `custom:space-hub-card`. |
-| `tile_height` | number | `80` | Shared height for normal room/switch tiles. |
+| `tile_height` | number | by row | Height of room and device tiles. Unset: device tiles 60, the header of a one-room card 68, rooms in a list 60. A configured value applies to every row. Tiles grow when their text needs more. |
 | `chip_icon_size` | number | `14` | Icon size for chips. |
-| `main_icon_size` | number | `48` | Default main tile icon size. |
-| `chip_font_size` | number | `12` | Chip text size. |
+| `main_icon_size` | number | by row | Room icon size inside its rounded square. Unset: 30 in a one-room card, 26 in a list. |
+| `chip_font_size` | number | `12` | Text size of the humidity and illuminance readings (drawn 1px larger). |
 | `card_shadow_color` | string | `#000000` | Base card shadow color. |
 | `card_shadow_intensity` | number | `0.5` | Base card shadow opacity. |
 | `unavailable_pulse_color` | string | `#ff3b30` | Pulse color when an entity is unavailable. |
@@ -465,10 +467,10 @@ Main tiles are configured at `headers[].main`.
 | `light_group_entity` | entity ID | Used for light status and default tap toggle. |
 | `tap_entity` | entity ID | Default tap target when no custom tap action is set. |
 | `hold_entity` | entity ID | Default hold more-info target. Falls back to `tap_entity`. |
-| `temp_sensor` | entity ID | Temperature shown in the tile chip. |
-| `humidity_sensor` | entity ID | Humidity shown in the tile chip. |
+| `temp_sensor` | entity ID | Temperature shown on the right of the tile. |
+| `humidity_sensor` | entity ID | Humidity shown under the temperature. |
 | `enabled` | boolean | Set to `false` to keep the tile configured but hide it. Hidden tiles do not trigger unavailable-entity glow. Defaults to `true`. |
-| `glow_mode` | string | `static`, `pulse`, or `none`. |
+| `glow_mode` | string | `static`, `pulse`, or `none`. Unset: `static` in a list of rooms. The header of a one-room card has no surface and no glow unless you set `static` or `pulse`. |
 | `chips` | array | Status chips. |
 | `tap_action` | object | Optional action override. |
 | `hold_action` | object | Optional action override. |
@@ -569,7 +571,7 @@ switch_rows:
 | `tap_action` | object | Optional action override. |
 | `hold_action` | object | Optional action override. |
 | `double_tap_action` | object | Optional action override. |
-| `info_templates` | array | Up to two Home Assistant templates shown on the tile. |
+| `info_templates` | array | Up to two Home Assistant templates shown on the right of the tile (under the state on narrow tiles). A line without digits, such as `Not closed`, is taken as your own wording of the state and replaces the state word. |
 | `active_states` | array | Optional entity states that activate tile colour and glow, instead of the default on/unlocked rule. An empty list disables active styling. |
 | `pending_states` | array | Optional entity states that show the pending spinner, including changes started outside this dashboard. Unknown/unavailable never activate these state lists. |
 

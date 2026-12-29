@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.4.0 — 2026-12-29
+
+A new look for room, device, AC and thermostat tiles. Every option, action, confirmation and glow setting keeps working; no configuration change is needed. The weather tile is unchanged apart from slightly rounder corners.
+
+- Rooms: the icon sits in a rounded square that turns amber while the lights are on, the status chips are under the name, and the temperature is large on the right with humidity and illuminance below it.
+- A card with one room and its devices shows the room as a plain header. A card that lists rooms keeps a tile, and its glow, for each. In a one-room card the header glows only when `glow_mode` is set to `static` or `pulse`.
+- Device tiles are horizontal: a round icon coloured by type and state, the name, and the state in words ("Off", "Unlocked", "Locking"), so nothing depends on colour alone. The word comes from Home Assistant's own translation. Template readings are on the right; a template line without digits ("Not closed") replaces the state word instead of repeating it.
+- The thermostat shows its state ("Heating", "Idle", "Off") and target; the AC shows its mode in words and the fan.
+- Missing data says "Unavailable": temperature, thermostat, AC, device and room lights. When a device is fine but the entity its action needs is not, an alert icon stands beside the state.
+- The layout follows the width of the card. On a phone, AC and thermostat share a row under the room, three-across tiles put the icon above the name, and half-width tiles put readings under the state.
+- `tile_height` and `main_icon_size` have no fixed default any more: unset, device tiles are 60px, one-room headers 68px and listed rooms 60px. Configured values still win, and tiles now grow instead of clipping long text.
+- Fixed: an unavailable thermostat had a blank icon (`mdi:thermostat-alert` does not exist).
+
 ## 2.3.4 — 2026-11-07
 
 - The weather tile has no glow: no amber glow for stale station data and no red pulse for an unavailable station sensor. Problems are stated in text instead: the "Data stale" label, the forecast notice, and a dash for a missing reading. Other tiles keep their glows.

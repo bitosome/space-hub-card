@@ -22,6 +22,22 @@ export const baseStyles: CSSResultGroup = [glowStyles, css`
     /* Glows may fill tile gutters but must never spill onto another HA card. */
     overflow: clip;
   }
+
+  /* Everything below is sized for the card's own width, not the screen's. */
+  .metrics {
+    container: space-hub / inline-size;
+    --large-gap: 8px;
+    /* Tiles are rounder than a chip and tighter than the card around them. */
+    --tile-border-radius: min(16px, var(--ha-card-border-radius, 16px));
+    --switch-icon-size: 20px;
+    /* Opaque tile faces, so a glow can only show around a tile and never through it. */
+    --tile-face: color-mix(in srgb, var(--family-surface) 91%, var(--primary-text-color) 9%);
+    --tile-face-active: color-mix(in srgb, var(--family-surface) 86%, var(--primary-text-color) 14%);
+    --disc-rest: color-mix(in srgb, var(--primary-text-color) 9%, transparent);
+    /* Icons on the amber, green and blue fills: dark in every theme, white is unreadable there. */
+    --icon-on-fill: rgba(0, 0, 0, 0.82);
+  }
+
   /* Single stacking context for all tiles so every glow stays strictly below
    * every tile surface (a tile's glow can never paint over an adjacent tile). */
   .root { display: grid; gap: var(--large-gap); isolation: isolate; }
@@ -30,58 +46,34 @@ export const baseStyles: CSSResultGroup = [glowStyles, css`
    * TILE SYSTEM
    * ============================================== */
 
-  .square { 
-    position: relative; 
-    width: var(--tile-h); 
-    height: var(--tile-h); 
-    aspect-ratio: 1/1; 
-    border-radius: var(--tile-border-radius); 
-    background: var(--ha-card-background, var(--card-background-color)); 
-    backdrop-filter: blur(10px); 
-    transition: transform 0.18s ease, box-shadow 0.28s ease, filter 0.12s ease; 
-    box-shadow: var(--tile-shadow-default); 
-    /* Clip any internal overlays to rounded corners */
-    overflow: hidden; 
-    clip-path: inset(0 round var(--tile-border-radius));
-    background-clip: padding-box;
-    display: grid; 
-    place-items: center; 
-    /* Propagate radius for HA internals */
-    --control-button-border-radius: var(--tile-border-radius);
-  }
-
   /* Base tile-wrap container so sibling glow-under can position reliably.
    * NOTE: no isolation here on purpose — tiles (z-index:1) and glows
    * (z-index:0) resolve within the shared .root stacking context so a glow
    * never renders on top of a neighbouring tile. */
-  .tile-wrap { position: relative; width: 100%; height: var(--tile-h); display:block; }
+  .tile-wrap { position: relative; width: 100%; min-width: 0; min-height: var(--tile-h); display: grid; }
   .tile-wrap.tile-unavailable { --tile-fault-color: var(--family-error); }
-  
-  .square::part(button) { width: 100%; height: 100%; padding: 0; margin: 0; box-sizing: border-box; border-radius: var(--tile-border-radius); overflow: hidden; clip-path: inset(0 round var(--tile-border-radius)); background-clip: padding-box; }
 
-  /* Ensure all tile containers share the same rounding & clipping */
-  .main-tile,
-  .weather-tile,
-  .switch-tile,
-  .switch-tile-btn,
-  .thermostat-tile,
-  .ac-tile,
-  .tile-wrap > ha-control-button {
-    border-radius: var(--tile-border-radius);
-    overflow: hidden;
-    clip-path: inset(0 round var(--tile-border-radius));
-    background-clip: padding-box;
-    --control-button-border-radius: var(--tile-border-radius);
+  .tile-wrap > ha-control-button,
+  .switch-face {
     position: relative;
     z-index: 1;
-  }
-  .tile-wrap > ha-control-button::part(button) {
-    width: 100%; height: 100%; padding: 0; margin: 0; box-sizing: border-box;
+    width: 100%;
+    height: auto;
+    min-width: 0;
+    box-sizing: border-box;
     border-radius: var(--tile-border-radius);
     overflow: hidden;
-    clip-path: inset(0 round var(--tile-border-radius));
-    background-clip: padding-box;
+    background: var(--tile-face);
+    color: var(--primary-text-color);
+    transition: background-color 0.16s ease;
+    /* Home Assistant's button draws its own tint, padding and radius. */
+    --control-button-border-radius: var(--tile-border-radius);
+    --control-button-background-opacity: 0;
+    --control-button-padding: 0px;
+    --control-button-icon-color: var(--primary-text-color);
   }
+  .tile-wrap > ha-control-button.on,
+  .switch-tile.on > .switch-face { background: var(--tile-face-active); }
 
   .extra-cards {
     display: flex;
@@ -102,28 +94,26 @@ export const baseStyles: CSSResultGroup = [glowStyles, css`
     z-index: 1;
   }
 
-  .center-xy { position: static; transform: none; display:flex; align-items:center; justify-content:center; pointer-events:none; user-select:none; line-height:0; }
-
-  .ac-fan, .thermostat-icon { 
-    width: var(--ac-thermostat-icon); 
-    height: var(--ac-thermostat-icon); 
-    --mdc-icon-size: var(--ac-thermostat-icon); 
-    display:block; 
-    margin:0; 
-    padding:0; 
-    line-height:0; 
-    transform-origin: 50% 50%; 
-    pointer-events:none; 
-  }
-
-  /* Header row grid */
-  .header-row { display:grid; grid-template-columns: 1fr auto auto; gap: var(--large-gap); align-items:stretch; }
-  .header-row.only-main { grid-template-columns: 1fr; }
-  .header-row.main-plus-one { grid-template-columns: 1fr auto; }
-  .header-row > * { height: var(--tile-h); }
-  .header-row.weather-row { grid-template-columns: 1fr; }
-  .header-row.weather-row > * { height: auto; }
+  /* Header row grid: room, then AC and thermostat */
+  .header-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--large-gap); align-items: stretch; --tile-h: var(--header-h); }
+  .header-row.main-plus-one { grid-template-columns: minmax(0, 1fr) var(--climate-w, 88px); }
+  .header-row.main-plus-two { grid-template-columns: minmax(0, 1fr) var(--climate-w, 88px) var(--climate-w, 88px); }
   .header-row.weather-row { align-items: start; }
+  .header-row.weather-row > * { display: block; height: auto; min-height: 0; }
+
+  @container space-hub (max-width: 480px) {
+    .header-row.main-plus-two { --climate-w: 76px; }
+  }
+  @container space-hub (max-width: 430px) {
+    .header-row { --climate-w: 76px; }
+    /* A phone has no room for two climate tiles beside the name: they get their own row. */
+    .header-row.main-plus-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .header-row.main-plus-two > .main-wrap { grid-column: 1 / -1; }
+    .header-row.main-plus-two > .climate-wrap { min-height: min(var(--tile-h), 60px); }
+  }
+  @container space-hub (max-width: 300px) {
+    .header-row { --climate-w: 68px; }
+  }
 
   .clickable { cursor: pointer; }
 `];

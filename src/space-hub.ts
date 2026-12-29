@@ -236,10 +236,9 @@ export class SpaceHubCard extends LitElement {
   }
 
   static getStubConfig(): SpaceHubConfig {
+    // No tile_height or main_icon_size: unset, they follow the kind of row (see _rowSizes).
     return {
-      tile_height: 80,
       chip_icon_size: 14,
-      main_icon_size: 48,
       chip_font_size: 12,
       card_shadow_color: '#000000',
       card_shadow_intensity: 0.5,
@@ -579,19 +578,18 @@ export class SpaceHubCard extends LitElement {
 
   public getCardSize(): number {
     const config = (this._config || {}) as SpaceHubConfig;
-    const defaults = SpaceHubCard.getStubConfig();
-    const tileHeight = this._positiveNumber(config.tile_height) || this._positiveNumber(defaults.tile_height) || 80;
-    const rowGap = 12;
+    const { header: headerHeight, tile: tileHeight } = this._rowSizes(config);
+    const rowGap = 8;
     let pixelHeight = 24;
 
     const headers = Array.isArray(config.headers) ? config.headers : [];
     headers.forEach((header) => {
       if (!header || typeof header !== 'object') return;
       if (this._hasWeatherForCardSize(header.weather)) {
-        pixelHeight += this._weatherHeightForCardSize(header.weather || {}, tileHeight) + rowGap;
+        pixelHeight += this._weatherHeightForCardSize(header.weather || {}, this._positiveNumber(config.tile_height) || 80) + rowGap;
       }
       if (this._hasMainForCardSize(header)) {
-        pixelHeight += tileHeight + rowGap;
+        pixelHeight += headerHeight + rowGap;
       }
     });
 
@@ -614,6 +612,25 @@ export class SpaceHubCard extends LitElement {
   private _positiveNumber(value: unknown): number | undefined {
     const numberValue = Number(value);
     return Number.isFinite(numberValue) && numberValue > 0 ? numberValue : undefined;
+  }
+
+  /** One room with its own devices, as opposed to a list of rooms. */
+  private _isRoomCard(config: SpaceHubConfig): boolean {
+    const rooms = (Array.isArray(config.headers) ? config.headers : [])
+      .filter((header) => header && typeof header === 'object' && this._hasMainForCardSize(header));
+    const hasContent = [config.switch_rows, config.cards].some((list) => Array.isArray(list) && list.length > 0);
+    return rooms.length === 1 && hasContent;
+  }
+
+  /** Row heights and room icon size. A configured tile_height applies to every row. */
+  private _rowSizes(config: SpaceHubConfig): { header: number; tile: number; icon: number } {
+    const configured = this._positiveNumber(config.tile_height);
+    const isRoomCard = this._isRoomCard(config);
+    return {
+      header: configured || (isRoomCard ? 68 : 60),
+      tile: configured || 60,
+      icon: isRoomCard ? 30 : 26,
+    };
   }
 
   private _hasMainForCardSize(header: SpaceHubHeader): boolean {
@@ -738,8 +755,8 @@ export class SpaceHubCard extends LitElement {
     animationStyles,
     mainTileStyles,
     weatherTileStyles,
-    acTileStyles,
     thermostatTileStyles,
+    acTileStyles, // after the shared climate layout it adjusts
     switchTileStyles,
   ];
 
@@ -752,9 +769,7 @@ export class SpaceHubCard extends LitElement {
 
     // Build a rendering config that uses defaults for visuals only.
     const c: SpaceHubConfig = {
-      tile_height: userCfg.tile_height ?? defaults.tile_height,
       chip_icon_size: userCfg.chip_icon_size ?? defaults.chip_icon_size,
-      main_icon_size: userCfg.main_icon_size ?? defaults.main_icon_size,
       chip_font_size: userCfg.chip_font_size ?? defaults.chip_font_size,
       card_shadow_color: userCfg.card_shadow_color ?? defaults.card_shadow_color,
       card_shadow_intensity: userCfg.card_shadow_intensity ?? defaults.card_shadow_intensity,
@@ -771,20 +786,16 @@ export class SpaceHubCard extends LitElement {
     // Use the headers array directly
     const headers: SpaceHubHeader[] = Array.isArray(c.headers) && c.headers.length ? c.headers : [];
 
-    const tileH = Number(c.tile_height) || Number(defaults.tile_height) || 80;
+    const isRoomCard = this._isRoomCard(userCfg);
+    const { header: headerH, tile: tileH, icon: defaultMainIcon } = this._rowSizes(userCfg);
     const chipIconSize = Number(c.chip_icon_size) || Number(defaults.chip_icon_size) || 14;
     const chipFont = Number(c.chip_font_size) || Number(defaults.chip_font_size) || 12;
-    // Calculate responsive chip size: font size + padding (approx 10px padding total)
-    const chipSize = Math.max(chipFont + 10, 20); // minimum 20px for usability
-    // Calculate AC/thermostat icon size based on tile height (base ratio: 50px for 80px tile = 0.625)
-    // Examples: 80px tile → 50px icon, 100px tile → 62px icon, 60px tile → 37px icon
-    const acThermostatIcon = Math.round(tileH * 0.625);
     // Allow header-level override for main icon size (use first header if provided)
     const headerCfg: any = headers[0] || {};
     const headerMainIconSize = Number(headerCfg?.main_icon_size ?? headerCfg?.maicon_size);
     const mainIcon = Number.isFinite(headerMainIconSize) && headerMainIconSize > 0
       ? headerMainIconSize
-      : (Number(c.main_icon_size) || Number(defaults.main_icon_size) || 48);
+      : (this._positiveNumber(userCfg.main_icon_size) || defaultMainIcon);
     const panelShadowColor = this._rgbaFromColor(c.card_shadow_color || defaults.card_shadow_color, c.card_shadow_intensity ?? defaults.card_shadow_intensity);
     const unavailColor = c.unavailable_pulse_color || defaults.unavailable_pulse_color || '#ff3b30';
     const unavailWeak = this._rgbaFromColor(unavailColor, 0.18);
@@ -792,9 +803,9 @@ export class SpaceHubCard extends LitElement {
 
     return html`
       <ha-card style=${`--panel-shadow-color:${panelShadowColor}; --unavail-weak:${unavailWeak}; --unavail-strong:${unavailStrong}`}>
-        <div class="metrics" style=${`--tile-h:${tileH}px; --chip-size:${chipSize}px; --chip-icon-size:${chipIconSize}px; --main-icon-size:${mainIcon}px; --chip-font-size:${chipFont}px; --ac-thermostat-icon:${acThermostatIcon}px;`}>
-          <div class="root">
-            ${headers.map((h, index) => this._renderHeaderRow(h, index))}
+        <div class="metrics" style=${`--tile-h:${tileH}px; --header-h:${headerH}px; --chip-icon-size:${chipIconSize}px; --main-icon-size:${mainIcon}px; --chip-font-size:${chipFont}px;`}>
+          <div class=${isRoomCard ? 'root room-card' : 'root'}>
+            ${headers.map((h, index) => this._renderHeaderRow(h, index, isRoomCard))}
             ${renderSwitchRows(this, c.switch_rows as any[])}
             ${Array.isArray(c.cards) && c.cards.length
               ? html`
@@ -836,7 +847,7 @@ export class SpaceHubCard extends LitElement {
     this._clearAllPendingSwitches();
   }
 
-  private _renderHeaderRow(h: SpaceHubHeader, index: number): TemplateResult {
+  private _renderHeaderRow(h: SpaceHubHeader, index: number, isRoomCard: boolean): TemplateResult {
     const mainRaw: any = h.main || {};
     const weatherRaw: any = h.weather || {};
     const main: any = {
@@ -853,6 +864,7 @@ export class SpaceHubCard extends LitElement {
       tap_action: mainRaw.tap_action,
       hold_action: mainRaw.hold_action,
       double_tap_action: mainRaw.double_tap_action,
+      room_header: isRoomCard,
     };
     const forecastSources = this._weatherForecastSources(weatherRaw);
     const forecastSourceKey = `weather-${index}-forecast-source`;
@@ -955,9 +967,8 @@ export class SpaceHubCard extends LitElement {
       console.warn('space-hub-card: header contains `ac`/`thermostat` outside of `main` — ignoring per configured rules.');
     }
 
-    const cls = !showAC && !showThermostat
-      ? 'header-row only-main'
-      : (showAC && showThermostat ? 'header-row' : 'header-row main-plus-one');
+    const climateTiles = Number(showAC) + Number(showThermostat);
+    const cls = `header-row${['', ' main-plus-one', ' main-plus-two'][climateTiles]}${isRoomCard ? ' room-header' : ''}`;
 
     return html`
       ${hasWeather ? html`

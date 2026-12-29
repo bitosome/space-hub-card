@@ -1,40 +1,35 @@
 import { css, CSSResultGroup } from 'lit';
 
 export const acTileStyles: CSSResultGroup = css`
-  .ac-tile.on {
-    border-radius: var(--tile-border-radius);
-    box-shadow: var(--tile-shadow-active);
-  }
-  .ac-tile::part(button) { border-radius: var(--tile-border-radius); }
-  .ac-tile.on::part(button) { box-shadow: var(--tile-shadow-active); }
+  .ac-inner { --ac-color: var(--secondary-text-color); }
+  .ac-inner.ac-mode-cool { --ac-color: var(--ac-fan-color-cool); }
+  .ac-inner.ac-mode-heat { --ac-color: var(--ac-fan-color-heat); }
+  .ac-inner.ac-mode-dry { --ac-color: var(--ac-fan-color-dry); }
+  .ac-inner.ac-mode-fan { --ac-color: var(--ac-fan-color-fan); }
+  .ac-inner.ac-mode-auto { --ac-color: var(--ac-fan-color-auto); }
+  .ac-inner.ac-mode-default { --ac-color: var(--primary-text-color); }
+  .ac-inner.unavailable { --ac-color: var(--family-error); }
 
-  .ac-chip { 
-    background: var(--ac-chip-bg-default); 
-    color: var(--ac-chip-icon-color); 
-  }
-  .ac-chip ha-icon { color: inherit; }
-  .ac-chip.ac-mode-off { background: var(--ac-chip-bg-off); color: var(--ac-chip-icon-off-color); }
-  .ac-chip.ac-mode-cool { background: var(--ac-chip-bg-cool); }
-  .ac-chip.ac-mode-heat { background: var(--ac-chip-bg-heat); }
-  .ac-chip.ac-mode-dry { background: var(--ac-chip-bg-dry); }
-  .ac-chip.ac-mode-fan { background: var(--ac-chip-bg-fan); }
-  .ac-chip.ac-mode-auto { background: var(--ac-chip-bg-auto); }
-  .ac-chip.ac-mode-default { background: var(--ac-chip-bg-default); }
-  .ac-chip.ac-status-unavailable {
-    background: var(--chip-unavailable-background, rgba(0,0,0,0.12));
-    color: var(--family-error);
-  }
+  /* Beside the room: the mode in words, the fan under it. */
+  .ac-inner { grid-template: "state" auto "disc" auto / auto; }
+  .ac-inner .climate-disc ha-icon { width: 24px; height: 24px; --mdc-icon-size: 24px; }
+  .ac-mode-icon { display: flex; width: 16px; height: 16px; --mdc-icon-size: 16px; color: var(--ac-color); }
+  .ac-fan { color: var(--ac-color); }
+  /* "Unavailable" needs the full width, so the alert icon stands where the fan was. */
+  .ac-inner.unavailable .climate-disc { display: none; }
+  .ac-inner.unavailable .climate-state { flex-direction: column; }
 
-  .ac-fan { color: var(--ac-fan-color-default); }
-  .ac-fan.ac-mode-off { color: var(--ac-fan-color-off); }
-  .ac-fan.ac-mode-cool { color: var(--ac-fan-color-cool); }
-  .ac-fan.ac-mode-heat { color: var(--ac-fan-color-heat); }
-  .ac-fan.ac-mode-dry { color: var(--ac-fan-color-dry); }
-  .ac-fan.ac-mode-fan { color: var(--ac-fan-color-fan); }
-  .ac-fan.ac-mode-auto { color: var(--ac-fan-color-auto); }
-  .ac-fan.ac-mode-default { color: var(--ac-fan-color-default); }
-  .ac-tile.ac-unavailable .ac-fan {
-    color: var(--disabled-text-color, var(--secondary-text-color));
-    opacity: 0.72;
+  @container space-hub (max-width: 430px) {
+    .main-plus-two .ac-inner { grid-template: "disc name" auto "disc state" auto / 36px minmax(0, 1fr); }
+    .main-plus-two .ac-inner .climate-disc { display: grid; }
+    .main-plus-two .ac-inner .climate-disc ha-icon { width: 20px; height: 20px; --mdc-icon-size: 20px; }
+    .main-plus-two .ac-inner .climate-state { flex-direction: row; }
+    .main-plus-two .climate-name { grid-area: name; display: block; font-size: 14px; line-height: 18px; font-weight: 600; }
+    .main-plus-two .ac-tile.on .climate-disc { background: var(--ac-color); }
+    .main-plus-two .ac-tile.on .ac-fan { color: var(--icon-on-fill); }
+  }
+  @container space-hub (max-width: 300px) {
+    .main-plus-two .climate-inner { gap: 0 8px; padding: 4px 8px; }
+    .main-plus-two .ac-inner.unavailable .ac-mode-icon { display: none; }
   }
 `;

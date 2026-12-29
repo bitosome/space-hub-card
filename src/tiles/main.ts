@@ -1,67 +1,95 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { html, nothing, TemplateResult } from 'lit';
 import { actionHandler } from '../action-handler-directive';
-import { renderIlluminanceChip, renderInteractiveChip } from '../chips';
+import { renderIlluminanceReading, renderInteractiveChip } from '../chips';
 import { buildTileGlow, STATIC_GLOW } from '../glow';
+import { isEntityUnavailable } from '../shared/availability';
+import { UNAVAILABLE_TEXT } from '../shared/state-text';
 
+function renderLightChip(host: any, entity: string, isOn: boolean): TemplateResult {
+  const missing = isEntityUnavailable(host, entity);
+  const label = missing ? 'Lights unavailable' : (isOn ? 'Lights on' : 'Lights off');
+  return html`
+    <div class=${`chip main-light-chip ${isOn ? 'on' : 'off'}${missing ? ' chip-unavailable' : ''}`} title=${label}>
+      <ha-icon .icon=${missing ? 'mdi:lightbulb-alert-outline' : 'mdi:lightbulb'}></ha-icon>
+      <span class="family-visually-hidden">${label}</span>
+    </div>
+  `;
+}
+
+/**
+ * Room button. `room_header` (set by the card) draws it without a surface: the header of
+ * a card that is about this one room. In a list of rooms every room keeps its own tile.
+ */
 export function renderMainTile(host: any, h: any): TemplateResult {
   const icon = h?.icon || 'mdi:sofa-outline';
   const name = h?.name || '';
-  const temperatureValue = typeof host?._fmt2 === 'function' ? host._fmt2(h?.temp_sensor, 1, '°') : '—°';
-  const humidityValue = typeof host?._fmt2 === 'function' ? host._fmt2(h?.humidity_sensor, 0, '%') : '—%';
+  const format = (entity: string, digits: number, unit: string): string => (
+    typeof host?._fmt2 === 'function' ? host._fmt2(entity, digits, unit) : `—${unit}`
+  );
   const hasDbl = !!(h?.double_tap_action || host?._config?.double_tap_action);
   const hasBulb = !!h?.light_group_entity;
   const ctrl = h?.light_group_entity || h?.tap_entity || h?.entity;
   const isOn = hasBulb && (typeof host?._isOn === 'function' ? host._isOn(ctrl) : false);
-  const defaultToggleTarget = h?.light_group_entity || h?.tap_entity || h?.entity;
+  const defaultToggleTarget = ctrl;
 
-  // Glow mode (static|pulse|none). Default to 'static' when absent.
-  const glowMode = h?.glow_mode || 'static';
-  const glowActive = !!h?.light_group_entity && isOn && glowMode !== 'none';
-  const pulse = STATIC_GLOW; // main defaults to amber glow
-  const { style: wrapStyle, overlay: glowOverlay, unavailable } = buildTileGlow(host, h, pulse, glowMode as any, glowActive);
-  const lightChipClass = `chip main-light-chip ${isOn ? 'on' : 'off'}`;
+  // Glow mode (static|pulse|none). A room header has no surface to glow under unless asked.
+  const glowMode = h?.glow_mode || (h?.room_header ? 'none' : 'static');
+  const glowActive = hasBulb && isOn && glowMode !== 'none';
+  const { style: wrapStyle, overlay: glowOverlay, unavailable } = buildTileGlow(host, h, STATIC_GLOW, glowMode as any, glowActive);
+  const flat = !!h?.room_header && glowMode === 'none' && !unavailable;
 
   const allChips: any[] = Array.isArray(h?.chips) ? (h.chips as any[]) : [];
-  const illumChip = allChips.find((c) => String(c?.type || '').toLowerCase() === 'illuminance');
+  const isIlluminance = (c: any): boolean => String(c?.type || '').toLowerCase() === 'illuminance';
+  const illumChip = allChips.find(isIlluminance);
   const interactiveChips = allChips
-    .filter((c) => String(c?.type || '').toLowerCase() !== 'illuminance')
+    .filter((c) => !isIlluminance(c))
     .map((c) => renderInteractiveChip(host, c));
-  const illumTpl = illumChip ? renderIlluminanceChip(host, illumChip) : nothing;
+  const temperatureMissing = !!h?.temp_sensor && isEntityUnavailable(host, h.temp_sensor);
 
   const onAction = (ev: CustomEvent) => {
     if (typeof host?._onMainAction === 'function') host._onMainAction(ev, h, h?.tap_entity, h?.hold_entity, defaultToggleTarget);
   };
 
   return html`
-    <div class=${`tile-wrap${unavailable ? ' tile-unavailable' : ''}`}>
+    <div class=${`tile-wrap main-wrap${unavailable ? ' tile-unavailable' : ''}`}>
       <!-- glow rendered as a sibling so it can appear under/around the tile -->
       <div class="glow-under" style=${wrapStyle}>${glowOverlay}</div>
       <ha-control-button
-        class="main-tile ${isOn ? 'on' : ''}"
+        class=${`main-tile${isOn ? ' on' : ''}${flat ? ' flat' : ''}`}
         @hass-action=${onAction}
         .actionHandler=${actionHandler({ hasHold: true, hasDoubleClick: hasDbl })}
         role="button" tabindex="0"
       >
-        <ha-icon class="main-icon" .icon=${icon}></ha-icon>
-        <div class="chip-temperature-humidity" data-role="chip">
-          <ha-icon icon="mdi:thermometer" class="chip-ico"></ha-icon>
-          <span class="temperature-value">${temperatureValue}</span>
-          <span style="opacity:.6;">|</span>
-          <ha-icon icon="mdi:water-percent" class="chip-ico"></ha-icon>
-          <span class="humidity-value">${humidityValue}</span>
+        <div class="main-inner">
+          <span class="main-disc"><ha-icon class="main-icon" .icon=${icon}></ha-icon></span>
+          <span class="main-text">
+            ${name ? html`<span class="main-name">${name}</span>` : nothing}
+            ${hasBulb || interactiveChips.length ? html`
+              <span class="main-chips" data-role="chips">
+                ${hasBulb ? renderLightChip(host, h.light_group_entity, isOn) : nothing}
+                ${interactiveChips}
+              </span>
+            ` : nothing}
+          </span>
+          <span class="main-readings">
+            ${h?.temp_sensor
+              ? html`<span class=${`temperature-value${temperatureMissing ? ' missing' : ''}`}>${temperatureMissing ? UNAVAILABLE_TEXT : format(h.temp_sensor, 1, '°')}</span>`
+              : nothing}
+            ${h?.humidity_sensor || illumChip ? html`
+              <span class="main-secondary">
+                ${illumChip ? renderIlluminanceReading(host, illumChip) : nothing}
+                ${h?.humidity_sensor ? html`
+                  <span class="main-reading">
+                    <ha-icon icon="mdi:water-percent"></ha-icon>
+                    <span class="humidity-value">${format(h.humidity_sensor, 0, '%')}</span>
+                  </span>
+                ` : nothing}
+              </span>
+            ` : nothing}
+          </span>
         </div>
-        ${illumTpl}
-        <div class="main-chips-bottom-right" data-role="chips">
-          ${hasBulb
-            ? html`<div class=${lightChipClass}>
-                <ha-icon .icon=${'mdi:lightbulb'}></ha-icon>
-              </div>`
-            : nothing}
-          ${interactiveChips.length ? html`${interactiveChips}` : nothing}
-        </div>
-        <div class="main-name">${name}</div>
-  </ha-control-button>
+      </ha-control-button>
     </div>
   `;
 }

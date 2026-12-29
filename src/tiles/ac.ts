@@ -4,10 +4,12 @@ import { actionHandler } from '../action-handler-directive';
 import { acPulseColors, buildTileGlow, GlowMode } from '../glow';
 import { isEntityUnavailable } from '../shared/availability';
 import { normalizeAcMode } from '../shared/state';
+import { UNAVAILABLE_TEXT } from '../shared/state-text';
+
+const MODE_TEXT = { off: 'Off', cool: 'Cool', heat: 'Heat', dry: 'Dry', fan: 'Fan', auto: 'Auto', default: 'On' };
 
 export function renderACTile(host: any, config: { entity?: string; glow_mode?: GlowMode }): TemplateResult {
   const entityId = config?.entity || '';
-  const glowMode = config?.glow_mode;
   const mode = (host?.hass?.states?.[entityId]?.state || '').toLowerCase();
   const climateUnavailable = isEntityUnavailable(host, entityId);
   const active = !climateUnavailable && !!mode && mode !== 'off';
@@ -15,29 +17,33 @@ export function renderACTile(host: any, config: { entity?: string; glow_mode?: G
     ? host._acChip(mode)
     : { icon: 'mdi:air-conditioner' };
   const icon = climateUnavailable ? 'mdi:alert-circle-outline' : (chipDef?.icon || 'mdi:air-conditioner');
-  const modeClass = `ac-mode-${normalizeAcMode(mode)}`;
-  const chipClasses = `chip chip-temperature-humidity ac-chip ${climateUnavailable ? 'ac-status-unavailable' : modeClass}`;
-  const fanClasses = `ac-fan ${modeClass}${active ? ' spinning' : ''}`;
-  const pulse = acPulseColors(mode);
-  const finalGlowMode = glowMode ?? 'static';
-  const { style: wrapStyle, overlay: glowOverlay, unavailable } = buildTileGlow(host, config, pulse, finalGlowMode as any, active);
+  const modeKey = normalizeAcMode(mode);
+  const modeText = climateUnavailable ? UNAVAILABLE_TEXT : (mode === 'heat_cool' ? 'Heat/Cool' : MODE_TEXT[modeKey]);
+  const { style: wrapStyle, overlay: glowOverlay, unavailable } = buildTileGlow(
+    host, config, acPulseColors(mode), (config?.glow_mode ?? 'static') as any, active,
+  );
   const onAction = (ev: CustomEvent) => {
     if (typeof host?._onACAction === 'function') host._onACAction(ev, config);
   };
+  const stateClass = climateUnavailable ? 'unavailable' : `ac-mode-${modeKey}`;
   return html`
-    <div class=${`tile-wrap${unavailable ? ' tile-unavailable' : ''}`}>
+    <div class=${`tile-wrap climate-wrap${unavailable ? ' tile-unavailable' : ''}`}>
       <div class="glow-under" style=${wrapStyle}>${glowOverlay}</div>
       <ha-control-button
-        class=${`square ac-tile${active ? ' on' : ''}${climateUnavailable ? ' ac-unavailable' : ''}`}
+        class=${`climate-tile ac-tile${active ? ' on' : ''}${climateUnavailable ? ' ac-unavailable' : ''}`}
         @hass-action=${onAction}
         .actionHandler=${actionHandler({ hasHold: true, hasDoubleClick: false })}
         role="button" tabindex="0"
       >
-        <div class=${chipClasses}>
-          <ha-icon .icon=${icon}></ha-icon>
-        </div>
-        <div class="center-xy">
-          <ha-icon class=${fanClasses} icon="mdi:fan"></ha-icon>
+        <div class=${`climate-inner ac-inner ${stateClass}`}>
+          <span class="climate-disc">
+            <ha-icon class=${`ac-fan${active ? ' spinning' : ''}`} icon="mdi:fan"></ha-icon>
+          </span>
+          <span class="climate-name">AC</span>
+          <span class="climate-state">
+            <ha-icon class="ac-mode-icon" .icon=${icon}></ha-icon>
+            <span class="ac-mode-text">${modeText}</span>
+          </span>
         </div>
       </ha-control-button>
     </div>

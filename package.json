@@ -1,6 +1,6 @@
 {
   "name": "space-hub-card",
-  "version": "2.3.4",
+  "version": "2.4.0",
   "description": "Lovelace space-hub-card",
   "keywords": [
     "home-assistant",
@@ -60,7 +60,7 @@
   },
   "scripts": {
     "test:locks": "node tests/lock-transitions.mjs",
-    "test:states": "node tests/telemetry-states.mjs && node tests/presentation.mjs",
+    "test:states": "node tests/telemetry-states.mjs && node tests/presentation.mjs && node tests/room-tiles.mjs",
     "test:availability": "node tests/button-availability.mjs",
     "test:visibility": "node tests/tile-visibility.mjs",
     "test:gestures": "node tests/action-gestures.mjs",

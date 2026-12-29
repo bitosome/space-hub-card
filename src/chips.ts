@@ -177,38 +177,16 @@ function getChipStyling(
 // CHIP RENDERERS
 // ==============================================
 
-/**
- * Renders temperature and humidity chip for main tiles
- */
-export function renderTemperatureHumidityChip(host: CardHost, tempEntity?: string, humidityEntity?: string): TemplateResult | typeof nothing {
-  if (!tempEntity && !humidityEntity) return nothing;
-  
-  const temperatureValue = typeof host?._fmt2 === 'function' ? host._fmt2(tempEntity, 1, '°') : '—°';
-  const humidityValue = typeof host?._fmt2 === 'function' ? host._fmt2(humidityEntity, 0, '%') : '—%';
-  
-  return html`
-    <div class="chip chip-temperature-humidity" data-role="chip">
-      <ha-icon icon="mdi:thermometer"></ha-icon>
-      <span class="temperature-value">${temperatureValue}</span>
-      <ha-icon icon="mdi:water-percent"></ha-icon>
-      <span class="humidity-value">${humidityValue}</span>
-    </div>
-  `;
-}
-
-/**
- * Renders illuminance chip showing light sensor data
- */
-export function renderIlluminanceChip(host: CardHost, c: ChipConfig): TemplateResult {
+/** Illuminance reading beside the humidity of a room. */
+export function renderIlluminanceReading(host: CardHost, c: ChipConfig): TemplateResult {
   const entity: string | undefined = c?.entity || c?.tap_entity;
-  const icon = c?.icon || 'mdi:brightness-5';
   const val = typeof host?._fmt2 === 'function' ? host._fmt2(entity, 0, ' lx') : '— lx';
-  
+
   return html`
-    <div class="illuminance-chip">
-      <ha-icon .icon=${icon}></ha-icon>
+    <span class="main-reading">
+      <ha-icon .icon=${c?.icon || 'mdi:brightness-5'}></ha-icon>
       <span class="illuminance-value">${val}</span>
-    </div>
+    </span>
   `;
 }
 
