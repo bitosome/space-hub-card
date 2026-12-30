@@ -3,6 +3,8 @@
 ## 2.5.0 — 2026-12-30
 
 - Room tiles: tap the temperature, humidity or illuminance to open that sensor's history. The rest of the tile keeps its own tap, hold and double-tap actions. Each reading has its own hover, keyboard focus and screen reader name.
+- Three tiles across a phone: the text is centred in the space beside the icon instead of leaning to the left.
+- Half-width tiles keep the name and its reading together instead of spreading them over the height of the icon.
 - The readings in a one-room header no longer touch the edge of the tile when it is highlighted.
 
 ## 2.4.1 — 2026-12-30

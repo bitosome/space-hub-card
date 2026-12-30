@@ -99,14 +99,19 @@ export const switchTileStyles: CSSResultGroup = css`
     .tile-inner { grid-template-columns: auto minmax(0, 1fr); padding: 6px 10px; }
     .switch-icon { grid-row: 1 / span 2; }
     .switch-text:last-child { grid-row: 1 / span 2; }
-    .switch-info { grid-column: 2; flex-flow: row wrap; gap: 0 6px; align-items: baseline; text-align: start; }
+    /* The icon is taller than both lines: keep them together instead of spreading them. */
+    .switch-text:not(:last-child) { align-self: end; }
+    .switch-info { grid-column: 2; align-self: start; flex-flow: row wrap; gap: 0 6px; align-items: baseline; text-align: start; }
     .switch-info span:first-child { font-size: 12px; }
   }
-  /* A third of a phone: the icon stays on the left, smaller, so the name keeps its room. */
+  /* A third of a phone: the icon stays on the left, smaller, so the name keeps its room.
+   * The text is centred in the space beside it, so the weight is not all on the left. */
   @container space-hub-tile (max-width: 135px) {
     .tile-inner { column-gap: 6px; padding: 6px 5px; }
     .switch-icon { --disc: 28px; }
     .switch-name { font-size: 12px; }
+    .switch-text { align-items: center; text-align: center; }
+    .switch-info { justify-content: center; text-align: center; }
   }
   @container space-hub-tile (max-width: 100px) {
     .tile-inner { column-gap: 4px; padding: 6px 3px; }
