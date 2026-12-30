@@ -4,7 +4,7 @@ import { pendingIndicator } from '@bitosome/ha-card-ui';
 import { actionHandler } from '../action-handler-directive';
 import { buildTileGlow, LOCK_GLOW, STATIC_GLOW, SMART_PLUG_GLOW } from '../glow';
 import { isEntityUnavailable } from '../shared/availability';
-import { entityStateText } from '../shared/state-text';
+import { entityStateText, isPlainOnOff } from '../shared/state-text';
 
 const joinClasses = (...parts: Array<string | false | null | undefined>): string => parts.filter(Boolean).join(' ');
 
@@ -99,7 +99,10 @@ export function renderSwitchTile(host: any, sw: any): TemplateResult {
   // A template line without digits is the owner's own wording of the state ("Not closed"):
   // it takes the place of the state word instead of standing next to it.
   const ownStateText = entityMissing ? undefined : lines.find((line) => !/\d/.test(line));
-  const stateText = ownStateText ?? entityStateText(host, tap);
+  // On and off are already told by the icon and the glow; only other states get a word.
+  const plainOnOff = !entityMissing && isPlainOnOff(host, tap);
+  const stateText = ownStateText ?? (plainOnOff ? '' : entityStateText(host, tap));
+  const pressed = plainOnOff ? String(state === 'on') : nothing;
   const readings = lines.filter((line) => line !== ownStateText);
   const pending = matchesStates(sw?.pending_states)
     || (typeof host?._isSwitchPending === 'function' ? host._isSwitchPending(tap) : false);
@@ -149,7 +152,7 @@ export function renderSwitchTile(host: any, sw: any): TemplateResult {
           class=${joinClasses('switch-tile-btn', typeClass, stateClass, pending && 'pending')}
           @hass-action=${onAction}
           .actionHandler=${actionHandler({ hasHold: true, hasDoubleClick: !!sw?.double_tap_action })}
-          role="button" tabindex="0" aria-busy=${pending ? 'true' : 'false'}
+          role="button" tabindex="0" aria-pressed=${pressed} aria-busy=${pending ? 'true' : 'false'}
         >${content}</ha-control-button>
       </div>
     `;
@@ -159,7 +162,7 @@ export function renderSwitchTile(host: any, sw: any): TemplateResult {
     <div class=${`tile-wrap ${tileClass}${unavailable ? ' tile-unavailable' : ''}`}
          @hass-action=${onAction}
          .actionHandler=${actionHandler({ hasHold: true, hasDoubleClick: !!sw?.double_tap_action })}
-         role="button" tabindex="0" aria-busy=${pending ? 'true' : 'false'}>
+         role="button" tabindex="0" aria-pressed=${pressed} aria-busy=${pending ? 'true' : 'false'}>
       <div class="glow-under" style=${glowStyle}>${glowOverlay}</div>
       <div class="switch-face">${content}</div>
     </div>

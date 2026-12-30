@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.1 — 2026-12-30
+
+- Device tiles keep the icon to the left of the name at every width. Three tiles across a phone used to put it above the name; they now use a smaller icon instead.
+- Device tiles no longer spell out "On" and "Off": the icon colour and glow show it, and screen readers get it as the pressed state. Other states, such as "Locked", "Unlocked" or "Unavailable", and your own template wording are still shown.
+
 ## 2.4.0 — 2026-12-29
 
 A new look for room, device, AC and thermostat tiles. Every option, action, confirmation and glow setting keeps working; no configuration change is needed. The weather tile is unchanged apart from slightly rounder corners.

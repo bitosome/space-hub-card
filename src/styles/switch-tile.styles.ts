@@ -102,12 +102,15 @@ export const switchTileStyles: CSSResultGroup = css`
     .switch-info { grid-column: 2; flex-flow: row wrap; gap: 0 6px; align-items: baseline; text-align: start; }
     .switch-info span:first-child { font-size: 12px; }
   }
-  /* A third of a phone: icon above the name. */
+  /* A third of a phone: the icon stays on the left, smaller, so the name keeps its room. */
   @container space-hub-tile (max-width: 135px) {
-    .tile-inner { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: 8px 4px; }
-    .switch-icon, .switch-text, .switch-text:last-child { grid-row: auto; }
-    .switch-text { align-items: center; max-width: 100%; }
-    .switch-name { font-size: 13px; }
-    .switch-info { grid-column: auto; justify-content: center; }
+    .tile-inner { column-gap: 6px; padding: 6px 5px; }
+    .switch-icon { --disc: 28px; }
+    .switch-name { font-size: 12px; }
+  }
+  @container space-hub-tile (max-width: 100px) {
+    .tile-inner { column-gap: 4px; padding: 6px 3px; }
+    .switch-icon { --disc: 24px; }
+    .switch-name { -webkit-line-clamp: 3; -webkit-hyphens: auto; hyphens: auto; }
   }
 `;

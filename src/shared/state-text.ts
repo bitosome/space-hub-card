@@ -13,7 +13,7 @@ const humanize = (state: string): string => {
 };
 
 /**
- * The state of a tile's entity in words, so a tile never relies on colour alone.
+ * The state of a tile's entity in words.
  * Home Assistant's own translation is used when the frontend provides it.
  */
 export function entityStateText(host: any, entityId?: string): string {
@@ -28,4 +28,14 @@ export function entityStateText(host: any, entityId?: string): string {
     if (text) return String(text);
   }
   return humanize(state);
+}
+
+/**
+ * An entity that is simply on or off. A binary sensor with a device class is not: its
+ * "on" means Open, Detected and so on, which is worth a word.
+ */
+export function isPlainOnOff(host: any, entityId?: string): boolean {
+  const stateObj = entityId ? host?.hass?.states?.[entityId] : undefined;
+  if (!stateObj || !['on', 'off'].includes(String(stateObj.state).toLowerCase())) return false;
+  return !(entityId!.startsWith('binary_sensor.') && stateObj.attributes?.device_class);
 }

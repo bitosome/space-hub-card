@@ -8,8 +8,8 @@ The card is designed for dashboards where the first screen should show useful st
 
 - Multiple header rows in one card.
 - Main room tile with room name, icon, temperature, humidity, status chips, and light-group control. A card about one room shows it as a plain header; a list of rooms shows every room as its own tile.
-- Every device, AC and thermostat tile names its state in words, next to its colour and glow.
-- The layout follows the card's own width: on a phone, AC and thermostat move under the room and three-across tiles put the icon above the name.
+- Device tiles show on and off with the icon colour and glow; any other state (Locked, Unavailable) is named in words. AC and thermostat tiles always name their state.
+- The layout follows the card's own width: on a phone, AC and thermostat move under the room and three-across tiles use a smaller icon. The icon is always to the left of the name.
 - Optional weather tile per header row.
 - Optional AC and thermostat companion tiles.
 - Switch rows with `switch`, `smart_plug`, and `lock` styles.
@@ -571,7 +571,7 @@ switch_rows:
 | `tap_action` | object | Optional action override. |
 | `hold_action` | object | Optional action override. |
 | `double_tap_action` | object | Optional action override. |
-| `info_templates` | array | Up to two Home Assistant templates shown on the right of the tile (under the state on narrow tiles). A line without digits, such as `Not closed`, is taken as your own wording of the state and replaces the state word. |
+| `info_templates` | array | Up to two Home Assistant templates shown on the right of the tile (under the name on narrow tiles). A line without digits, such as `Not closed`, is taken as your own wording of the state and replaces the state word. |
 | `active_states` | array | Optional entity states that activate tile colour and glow, instead of the default on/unlocked rule. An empty list disables active styling. |
 | `pending_states` | array | Optional entity states that show the pending spinner, including changes started outside this dashboard. Unknown/unavailable never activate these state lists. |
 
