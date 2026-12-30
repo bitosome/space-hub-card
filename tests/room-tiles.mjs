@@ -113,7 +113,7 @@ async function checkVariant(controlButton) {
       card.requestUpdate();
       await card.updateComplete;
     }
-    return { root, state: text(root.querySelector('.switch-state')), info: [...root.querySelectorAll('.switch-info span')].map(text) };
+    return { root, state: text(root.querySelector('.family-device-state')), info: [...root.querySelectorAll('.family-device-readings span')].map(text) };
   };
   for (const [state, pressed] of [['on', 'true'], ['off', 'false']]) {
     const lamp = await device({ entity: 'switch.lamp' }, { 'switch.lamp': { state, attributes: {} } });
@@ -131,11 +131,11 @@ async function checkVariant(controlButton) {
   assert.deepEqual([gate.state, ...gate.info], ['Not closed']);
   const lost = await device({ entity: 'cover.gate', type: 'sliding_gate', info_templates: ['Closed'] }, { 'cover.gate': { state: 'unavailable', attributes: {} } });
   assert.equal(lost.state, 'Unavailable', 'a template cannot hide that the entity is gone');
-  assert.ok(lost.root.querySelector('.switch-icon.unavailable'));
+  assert.ok(lost.root.querySelector('.family-device-disc.unavailable'));
   const dead = await device({ entity: 'lock.door', type: 'lock', tap_action: { action: 'perform-action', perform_action: 'button.press', target: { entity_id: 'button.gone' } } });
   assert.equal(dead.root.querySelector('.switch-row [role="button"]').hasAttribute('aria-pressed'), false);
   assert.equal(dead.state, 'Locked', 'the known state stays when only the control is missing');
-  assert.ok(dead.root.querySelector('.switch-state ha-icon[title="Control unavailable"]'));
+  assert.ok(dead.root.querySelector('.family-device-state ha-icon[aria-label="Control unavailable"]'));
 }
 
 await checkVariant(false);
@@ -145,7 +145,7 @@ const css = [customElements.get('space-hub-card').styles].flat(Infinity).map((sh
 assert.ok(css.indexOf('.ac-inner { grid-template') > css.indexOf('.climate-inner {'), 'the AC layout comes after the shared climate layout it changes');
 const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
 assert.match(rules, /\.tile-wrap \{[^}]*position: relative/);
-assert.doesNotMatch(rules, /\.tile-inner\s*\{[^}]*grid-template-columns:\s*minmax/, 'the icon stays left of the name at every width');
+assert.doesNotMatch(rules, /\.family-device-layout\s*\{[^}]*grid-template-columns:\s*minmax/, 'the icon stays left of the name at every width');
 assert.doesNotMatch(rules, /\.tile-wrap[\w.:()-]*\s*\{[^}]*(container|isolation|contain)\s*:/, 'tile wrappers never form their own stacking context');
 document.body.innerHTML = '';
 console.log('PASS: room header and room list, default and configured sizes, climate and device states in words, faults, both renderers');

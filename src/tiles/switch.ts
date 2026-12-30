@@ -1,10 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { html, nothing, TemplateResult } from 'lit';
-import { pendingIndicator } from '@bitosome/ha-card-ui';
+import { deviceTile, entityStateText, isEntityUnavailable, isPlainOnOff } from '@bitosome/ha-card-ui';
 import { actionHandler } from '../action-handler-directive';
 import { buildTileGlow, LOCK_GLOW, STATIC_GLOW, SMART_PLUG_GLOW } from '../glow';
-import { isEntityUnavailable } from '../shared/availability';
-import { entityStateText, isPlainOnOff } from '../shared/state-text';
 
 const joinClasses = (...parts: Array<string | false | null | undefined>): string => parts.filter(Boolean).join(' ');
 
@@ -82,26 +80,27 @@ export function renderSwitchTile(host: any, sw: any): TemplateResult {
   };
   const iconDim = toPx(iconSize);
   const nameDim = toPx(nameSize);
-  const discStyle = iconDim ? `--switch-icon-size:${iconDim};` : '';
-  const nameStyle = `${nameWeight ? `font-weight:${nameWeight};` : ''}${nameDim ? `font-size:${nameDim};` : ''}`;
+  const tileStyle = [
+    iconDim && `--family-device-icon-size:${iconDim}`,
+    nameDim && `--family-device-name-size:${nameDim}`,
+    nameWeight && `--family-device-name-weight:${nameWeight}`,
+  ].filter(Boolean).join(';');
   const hasControlBtn = typeof customElements !== 'undefined' && !!customElements.get('ha-control-button');
   const typeClass = isSmart ? 'smart' : (isSecurity ? 'lock' : '');
   const stateClass = on ? 'on' : 'off';
-  const iconClass = joinClasses('switch-icon', typeClass, stateClass);
-  const nameClass = joinClasses('name', 'switch-name', typeClass, stateClass);
   const resolvedTemplates = typeof host?._resolveSwitchTemplates === 'function'
     ? host._resolveSwitchTemplates(sw)
     : [];
   const lines = infoLines(Array.isArray(resolvedTemplates)
     ? resolvedTemplates.map((entry: any) => (entry && typeof entry === 'object' ? entry.value : entry))
     : []);
-  const entityMissing = isEntityUnavailable(host, tap);
+  const entityMissing = isEntityUnavailable(host?.hass, tap);
   // A template line without digits is the owner's own wording of the state ("Not closed"):
   // it takes the place of the state word instead of standing next to it.
   const ownStateText = entityMissing ? undefined : lines.find((line) => !/\d/.test(line));
   // On and off are already told by the icon and the glow; only other states get a word.
-  const plainOnOff = !entityMissing && isPlainOnOff(host, tap);
-  const stateText = ownStateText ?? (plainOnOff ? '' : entityStateText(host, tap));
+  const plainOnOff = !entityMissing && isPlainOnOff(host?.hass, tap);
+  const stateText = ownStateText ?? (plainOnOff ? '' : entityStateText(host?.hass, tap));
   const pressed = plainOnOff ? String(state === 'on') : nothing;
   const readings = lines.filter((line) => line !== ownStateText);
   const pending = matchesStates(sw?.pending_states)
@@ -119,30 +118,18 @@ export function renderSwitchTile(host: any, sw: any): TemplateResult {
 
   // The entity itself is fine but something its action needs is not: say so next to the state.
   const controlMissing = unavailable && !entityMissing;
-  const tileIcon = entityMissing ? 'mdi:alert-circle-outline' : icon;
-  const content = html`
-    <div class="tile-inner">
-      ${tileIcon || pending ? html`
-        <span class=${joinClasses(iconClass, entityMissing && 'unavailable')} style=${discStyle || nothing}>
-          ${pending
-            ? html`<span class=${joinClasses('switch-pending-spinner', typeClass, stateClass)} aria-hidden="true">${pendingIndicator()}</span>`
-            : html`<ha-icon .icon=${tileIcon}></ha-icon>`}
-        </span>
-      ` : nothing}
-      <span class="switch-text">
-        ${displayName ? html`<span class=${nameClass} style=${nameStyle || nothing}>${displayName}</span>` : nothing}
-        ${stateText || controlMissing ? html`
-          <span class="switch-state">
-            ${controlMissing ? html`<ha-icon icon="mdi:alert-circle-outline" title="Control unavailable"></ha-icon>` : nothing}
-            <span>${stateText || 'Control unavailable'}</span>
-          </span>
-        ` : nothing}
-      </span>
-      ${readings.length ? html`
-        <span class=${joinClasses('switch-info', typeClass, stateClass)}>${readings.map((line) => html`<span>${line}</span>`)}</span>
-      ` : nothing}
-    </div>
-  `;
+  const content = deviceTile({
+    name: displayName,
+    icon,
+    on,
+    tone: isSecurity ? 'alert' : (isSmart ? 'power' : 'on'),
+    state: stateText,
+    readings,
+    pending,
+    unavailable: entityMissing,
+    controlUnavailable: controlMissing,
+    style: tileStyle,
+  });
 
   if (hasControlBtn) {
     return html`

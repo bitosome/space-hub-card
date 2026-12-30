@@ -728,7 +728,7 @@ The card follows Home Assistant theme variables where possible. Useful overrides
 | `--ha-card-background` | Base card background inherited from the Home Assistant theme. |
 | `--card-background-color` | Fallback base background. |
 | `--space-hub-tile-background` | Explicit weather tile surface background. |
-| `--tile-border-radius` | Tile radius. Defaults to `--ha-card-border-radius`. |
+| `--tile-border-radius` | Tile radius. Defaults to `--ha-card-border-radius`, at most 16px. |
 | `--space-hub-rain-color` | Weather precipitation graph line and area; in combined mode also its left axis labels and readout value. Defaults to `#38c7f3`. |
 | `--family-chart-*` | Shared forecast graph hooks from `@bitosome/ha-card-ui`: `--family-chart-background`, `-grid`, `-text`, `-now`, `-shadow` and `-radius` (defaults to `--tile-border-radius` minus 4px inside the weather tile). |
 | `--chip-background-color` | Default chip background. |

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { isEntityUnavailable as isUnavailable } from '@bitosome/ha-card-ui';
 
 const ENTITY_KEYS = new Set([
   'entity',
@@ -26,8 +27,6 @@ const ENTITY_KEYS = new Set([
   'pressure_sensor',
   'camera_image',
 ]);
-
-const UNAVAILABLE_STATES = new Set(['', 'unavailable', 'unknown', 'offline', 'none']);
 
 function isEntityId(value: unknown): value is string {
   return typeof value === 'string' && /^[a-z0-9_]+\.[a-z0-9_]+$/i.test(value.trim());
@@ -72,14 +71,7 @@ export function tileEntityIds(config: unknown): string[] {
 
 /** Missing entities and explicit unavailable states are both tile faults. */
 export function isEntityUnavailable(host: any, entityId?: string): boolean {
-  if (!entityId || !host?.hass) return false;
-  const stateObj = host.hass.states?.[entityId];
-  if (!stateObj) return true;
-  const state = String(stateObj.state ?? '').toLowerCase();
-  // Buttons store their last press time. Unknown is normal before the first press.
-  const domain = entityId.split('.')[0];
-  if (state === 'unknown' && (domain === 'button' || domain === 'input_button')) return false;
-  return UNAVAILABLE_STATES.has(state);
+  return isUnavailable(host?.hass, entityId);
 }
 
 export function hasUnavailableEntities(host: any, config: unknown): boolean {

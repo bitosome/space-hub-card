@@ -27,15 +27,6 @@ export const baseStyles: CSSResultGroup = [glowStyles, css`
   .metrics {
     container: space-hub / inline-size;
     --large-gap: 8px;
-    /* Tiles are rounder than a chip and tighter than the card around them. */
-    --tile-border-radius: min(16px, var(--ha-card-border-radius, 16px));
-    --switch-icon-size: 20px;
-    /* Opaque tile faces, so a glow can only show around a tile and never through it. */
-    --tile-face: color-mix(in srgb, var(--family-surface) 91%, var(--primary-text-color) 9%);
-    --tile-face-active: color-mix(in srgb, var(--family-surface) 86%, var(--primary-text-color) 14%);
-    --disc-rest: color-mix(in srgb, var(--primary-text-color) 9%, transparent);
-    /* Icons on the amber, green and blue fills: dark in every theme, white is unreadable there. */
-    --icon-on-fill: rgba(0, 0, 0, 0.82);
   }
 
   /* Single stacking context for all tiles so every glow stays strictly below

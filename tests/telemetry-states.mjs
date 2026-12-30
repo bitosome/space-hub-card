@@ -29,23 +29,23 @@ async function checkVariant(controlButton) {
   }
   for (const state of ['docked', 'starting', 'cleaning_here', 'cleaning_elsewhere', 'washing_mop', 'docked_pending', 'paused', 'returning', 'error', 'unknown', 'unavailable', 'on']) {
     await setState(state);
-    assert.equal(!!card.shadowRoot.querySelector('.switch-name.on'), state === 'cleaning_here', 'active: ' + state);
-    assert.equal(!!card.shadowRoot.querySelector('.switch-pending-spinner .family-pending-indicator'), state === 'starting', 'pending: ' + state);
+    assert.equal(!!card.shadowRoot.querySelector('.switch-tile.on, .switch-tile-btn.on'), state === 'cleaning_here', 'active: ' + state);
+    assert.equal(!!card.shadowRoot.querySelector('.family-device-disc .family-pending-indicator'), state === 'starting', 'pending: ' + state);
     assert.equal(card.shadowRoot.querySelector('[role="button"]').getAttribute('aria-busy'), String(state === 'starting'));
   }
   setConfig({ ...tile, active_states: [], pending_states: [] });
   await setState('on');
-  assert.equal(!!card.shadowRoot.querySelector('.switch-name.on'), false, 'empty override');
+  assert.equal(!!card.shadowRoot.querySelector('.switch-tile.on, .switch-tile-btn.on'), false, 'empty override');
   setConfig({ ...tile, active_states: ['unknown', 'unavailable'], pending_states: ['unknown', 'unavailable'] });
   for (const state of ['unknown', 'unavailable']) {
     await setState(state);
-    assert.equal(!!card.shadowRoot.querySelector('.switch-name.on'), false, 'missing data not active');
-    assert.equal(!!card.shadowRoot.querySelector('.switch-pending-spinner'), false, 'missing data not pending');
+    assert.equal(!!card.shadowRoot.querySelector('.switch-tile.on, .switch-tile-btn.on'), false, 'missing data not active');
+    assert.equal(!!card.shadowRoot.querySelector('.family-device-disc .family-pending-indicator'), false, 'missing data not pending');
   }
   const { active_states, pending_states, ...defaultTile } = tile;
   setConfig(defaultTile);
   await setState('on');
-  assert.equal(!!card.shadowRoot.querySelector('.switch-name.on'), true, 'default switch behaviour');
+  assert.equal(!!card.shadowRoot.querySelector('.switch-tile.on, .switch-tile-btn.on'), true, 'default switch behaviour');
   card.remove();
 }
 await checkVariant(false);

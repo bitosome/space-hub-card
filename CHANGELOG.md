@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.2 — 2026-12-30
+
+Device tiles look and work the same. Their layout, colours and state wording now come from `@bitosome/ha-card-ui` 1.13.0, so other cards can use them.
+
+- `--tile-border-radius` set on the card, for example with card-mod, works again. It was ignored since 2.4.0.
+- A scene or event entity that was never used is no longer shown as unavailable.
+
 ## 2.5.1 — 2026-12-30
 
 - Three tiles across a phone: the icon sits as far from the edge as in wider tiles (10px instead of 5px), and a little closer on narrower phones where a long name needs the room.

@@ -28,7 +28,7 @@ async function checkVariant(controlButton) {
     await setState(state);
     const moving = ['unlocking', 'locking', 'opening'].includes(state);
     assert.equal(card._isSwitchPending('lock.test'), moving, state);
-    assert.equal(!!card.shadowRoot.querySelector('.switch-pending-spinner .family-pending-indicator'), moving, 'tile: ' + state);
+    assert.equal(!!card.shadowRoot.querySelector('.family-device-disc .family-pending-indicator'), moving, 'tile: ' + state);
     assert.equal(!!card.shadowRoot.querySelector('.chip .family-pending-indicator'), moving, 'badge: ' + state);
     assert.equal(!!card.shadowRoot.querySelector('.spinning, [icon="mdi:loading"]'), false, 'no private spinner: ' + state);
     assert.equal(card.shadowRoot.querySelector('[role="img"]').getAttribute('aria-busy'), String(moving));
@@ -95,8 +95,8 @@ async function checkGateColors() {
     } };
     await card.updateComplete;
     const root = card.shadowRoot;
-    assert.equal(!!root.querySelector('.switch-icon.lock.on'), active, `gate warning color: ${gate}`);
-    const glow = root.querySelector('.switch-icon').closest('.tile-wrap').querySelector('.glow-under').getAttribute('style');
+    assert.equal(!!root.querySelector('.family-device-disc.on[data-device-tone="alert"]'), active, `gate warning color: ${gate}`);
+    const glow = root.querySelector('.family-device-disc').closest('.tile-wrap').querySelector('.glow-under').getAttribute('style');
     if (active) assert.match(glow, /229,57,53/, 'same red glow as unlocked locks');
     if (gate === 'closed') assert.equal(glow, '', 'closed gate is neutral like locked tile');
     if (gate === 'unavailable') assert.ok(root.querySelector('.tile-unavailable'), 'offline is still a fault');
