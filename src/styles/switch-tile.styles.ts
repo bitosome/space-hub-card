@@ -107,14 +107,15 @@ export const switchTileStyles: CSSResultGroup = css`
   /* A third of a phone: the icon stays on the left, smaller, so the name keeps its room.
    * The text is centred in the space beside it, so the weight is not all on the left. */
   @container space-hub-tile (max-width: 135px) {
-    .tile-inner { column-gap: 6px; padding: 6px 5px; }
+    /* As far from the edge as in wider tiles, less where a long word needs the room. */
+    .tile-inner { column-gap: 5px; padding: 6px 4px 6px clamp(4px, calc(100cqi - 100px), 10px); }
     .switch-icon { --disc: 28px; }
     .switch-name { font-size: 12px; }
     .switch-text { align-items: center; text-align: center; }
     .switch-info { justify-content: center; text-align: center; }
   }
-  @container space-hub-tile (max-width: 100px) {
-    .tile-inner { column-gap: 4px; padding: 6px 3px; }
+  @container space-hub-tile (max-width: 104px) {
+    .tile-inner { column-gap: 4px; padding: 6px 3px 6px clamp(3px, calc(100cqi - 94px), 8px); }
     .switch-icon { --disc: 24px; }
     .switch-name { -webkit-line-clamp: 3; -webkit-hyphens: auto; hyphens: auto; }
   }

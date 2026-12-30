@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.1 — 2026-12-30
+
+- Three tiles across a phone: the icon sits as far from the edge as in wider tiles (10px instead of 5px), and a little closer on narrower phones where a long name needs the room.
+
 ## 2.5.0 — 2026-12-30
 
 - Room tiles: tap the temperature, humidity or illuminance to open that sensor's history. The rest of the tile keeps its own tap, hold and double-tap actions. Each reading has its own hover, keyboard focus and screen reader name.
