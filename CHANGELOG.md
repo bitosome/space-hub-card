@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.0 — 2026-12-30
+
+- Room tiles: tap the temperature, humidity or illuminance to open that sensor's history. The rest of the tile keeps its own tap, hold and double-tap actions. Each reading has its own hover, keyboard focus and screen reader name.
+- The readings in a one-room header no longer touch the edge of the tile when it is highlighted.
+
 ## 2.4.1 — 2026-12-30
 
 - Device tiles keep the icon to the left of the name at every width. Three tiles across a phone used to put it above the name; they now use a smaller icon instead.

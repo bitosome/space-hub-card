@@ -42,6 +42,23 @@ async function checkVariant(controlButton) {
   assert.match(view.sizes, /--tile-h:60px; --header-h:68px/);
   assert.equal(view.root.querySelector('.main-wrap .glow-under').getAttribute('style'), '', 'no glow around a header without a surface');
 
+  // Readings are buttons beside the tile's own button, and never trigger its action.
+  view = await render({ headers: [main({ tap_action: { action: 'navigate', navigation_path: '/x' }, chips: [{ type: 'illuminance', entity: 'sensor.power' }] })], ...lamp });
+  const opened = [];
+  const acted = [];
+  view.card.addEventListener('hass-more-info', (ev) => opened.push(ev.detail.entityId));
+  view.card.addEventListener('hass-action', (ev) => acted.push(ev.detail));
+  const buttons = [...view.root.querySelectorAll('.main-readings.live button')];
+  assert.deepEqual(buttons.map((node) => node.dataset.entity), ['sensor.temp', 'sensor.power', 'sensor.hum']);
+  assert.deepEqual(buttons.map(text), ['Room temperature21.4°', 'Room illuminance 86 lx', 'Room humidity 46%']);
+  assert.ok(buttons.every((node) => !node.closest('ha-control-button')), 'Home Assistant swallows clicks inside its button');
+  buttons.forEach((node) => node.click());
+  assert.deepEqual(opened, ['sensor.temp', 'sensor.power', 'sensor.hum']);
+  assert.deepEqual(acted, [], 'the room action does not run');
+  assert.equal(view.root.querySelectorAll('ha-control-button button').length, 0);
+  view = await render({ headers: [{ main: { main_name: 'Bare' } }], ...lamp });
+  assert.equal(view.root.querySelector('.main-readings'), null);
+
   // A glow the owner asked for brings the surface back.
   view = await render({ headers: [main({ glow_mode: 'static' })], ...lamp });
   assert.equal(view.root.querySelector('.main-tile.flat'), null);

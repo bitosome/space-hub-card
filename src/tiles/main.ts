@@ -47,12 +47,45 @@ export function renderMainTile(host: any, h: any): TemplateResult {
     .map((c) => renderInteractiveChip(host, c));
   const temperatureMissing = !!h?.temp_sensor && isEntityUnavailable(host, h.temp_sensor);
 
+  /**
+   * The readings open the history of their own sensor. They are drawn twice: Home Assistant's
+   * button takes every click on its content, so the ones to press lie above it, and hidden
+   * copies inside it keep their room in the layout.
+   */
+  const renderReadings = (live: boolean): TemplateResult[] => {
+    const reading = (entity: string | undefined, label: string, content: TemplateResult): TemplateResult => (live && entity
+      ? html`<button type="button" class="reading-button" data-entity=${entity} title=${`${label} history`}
+          @click=${() => host?._openMoreInfo?.(entity)}>
+          <span class="family-visually-hidden">${[name, label.toLowerCase()].filter(Boolean).join(' ')}</span>${content}
+        </button>`
+      : content);
+    const lines: TemplateResult[] = [];
+    if (h?.temp_sensor) {
+      lines.push(reading(h.temp_sensor, 'Temperature', html`<span class=${`temperature-value${temperatureMissing ? ' missing' : ''}`}>${temperatureMissing ? UNAVAILABLE_TEXT : format(h.temp_sensor, 1, '°')}</span>`));
+    }
+    if (h?.humidity_sensor || illumChip) {
+      lines.push(html`
+        <span class="main-secondary">
+          ${illumChip ? reading(illumChip.entity || illumChip.tap_entity, 'Illuminance', renderIlluminanceReading(host, illumChip)) : nothing}
+          ${h?.humidity_sensor ? reading(h.humidity_sensor, 'Humidity', html`
+            <span class="main-reading">
+              <ha-icon icon="mdi:water-percent"></ha-icon>
+              <span class="humidity-value">${format(h.humidity_sensor, 0, '%')}</span>
+            </span>
+          `) : nothing}
+        </span>
+      `);
+    }
+    return lines;
+  };
+  const readings = renderReadings(false);
+
   const onAction = (ev: CustomEvent) => {
     if (typeof host?._onMainAction === 'function') host._onMainAction(ev, h, h?.tap_entity, h?.hold_entity, defaultToggleTarget);
   };
 
   return html`
-    <div class=${`tile-wrap main-wrap${unavailable ? ' tile-unavailable' : ''}`}>
+    <div class=${`tile-wrap main-wrap${flat ? ' flat-wrap' : ''}${unavailable ? ' tile-unavailable' : ''}`}>
       <!-- glow rendered as a sibling so it can appear under/around the tile -->
       <div class="glow-under" style=${wrapStyle}>${glowOverlay}</div>
       <ha-control-button
@@ -72,24 +105,11 @@ export function renderMainTile(host: any, h: any): TemplateResult {
               </span>
             ` : nothing}
           </span>
-          <span class="main-readings">
-            ${h?.temp_sensor
-              ? html`<span class=${`temperature-value${temperatureMissing ? ' missing' : ''}`}>${temperatureMissing ? UNAVAILABLE_TEXT : format(h.temp_sensor, 1, '°')}</span>`
-              : nothing}
-            ${h?.humidity_sensor || illumChip ? html`
-              <span class="main-secondary">
-                ${illumChip ? renderIlluminanceReading(host, illumChip) : nothing}
-                ${h?.humidity_sensor ? html`
-                  <span class="main-reading">
-                    <ha-icon icon="mdi:water-percent"></ha-icon>
-                    <span class="humidity-value">${format(h.humidity_sensor, 0, '%')}</span>
-                  </span>
-                ` : nothing}
-              </span>
-            ` : nothing}
-          </span>
+          <!-- keeps the room for the readings, which lie above this button -->
+          ${readings.length ? html`<span class="main-readings">${readings}</span>` : nothing}
         </div>
       </ha-control-button>
+      ${readings.length ? html`<div class="main-readings live">${renderReadings(true)}</div>` : nothing}
     </div>
   `;
 }

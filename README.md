@@ -15,6 +15,7 @@ The card is designed for dashboards where the first screen should show useful st
 - Switch rows with `switch`, `smart_plug`, and `lock` styles.
 - Lock tiles show a spinner throughout HA's `locking`, `unlocking`, or `opening` states, including changes initiated elsewhere. Main-tile lock badges show a spinner on a transparent background. Both use `--lock-spinner-color`, which defaults to the theme's primary text color. Stable lock states keep their usual colors without a movement animation.
 - Native Home Assistant action support for tap, hold, and double tap.
+- Tap a room's temperature, humidity or illuminance to open that sensor's history; the rest of the tile keeps its own actions.
 - Scrolling, dragging, interrupted touch gestures and removed cards cancel pending control actions.
 - Switch confirmation dialogs.
 - Live readings on device tiles from Home Assistant templates.
@@ -467,8 +468,8 @@ Main tiles are configured at `headers[].main`.
 | `light_group_entity` | entity ID | Used for light status and default tap toggle. |
 | `tap_entity` | entity ID | Default tap target when no custom tap action is set. |
 | `hold_entity` | entity ID | Default hold more-info target. Falls back to `tap_entity`. |
-| `temp_sensor` | entity ID | Temperature shown on the right of the tile. |
-| `humidity_sensor` | entity ID | Humidity shown under the temperature. |
+| `temp_sensor` | entity ID | Temperature shown on the right of the tile. Tap it for its history. |
+| `humidity_sensor` | entity ID | Humidity shown under the temperature. Tap it for its history. |
 | `enabled` | boolean | Set to `false` to keep the tile configured but hide it. Hidden tiles do not trigger unavailable-entity glow. Defaults to `true`. |
 | `glow_mode` | string | `static`, `pulse`, or `none`. Unset: `static` in a list of rooms. The header of a one-room card has no surface and no glow unless you set `static` or `pulse`. |
 | `chips` | array | Status chips. |

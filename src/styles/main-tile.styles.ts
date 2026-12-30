@@ -4,17 +4,19 @@ export const mainTileStyles: CSSResultGroup = css`
   /* The header of a card about one room needs no surface of its own. */
   .tile-wrap > ha-control-button.main-tile.flat { background: transparent; }
 
+  .main-wrap { --readings-inset: 14px; }
+  .main-wrap.flat-wrap { --readings-inset: 10px; }
   .main-inner {
     width: 100%;
     height: 100%;
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 4px 14px 4px 10px;
+    padding: 4px var(--readings-inset) 4px 10px;
     box-sizing: border-box;
     text-align: start;
   }
-  .main-tile.flat .main-inner { gap: 10px; padding: 4px; }
+  .main-tile.flat .main-inner { gap: 10px; padding-left: 4px; }
 
   .main-disc {
     /* Room for the icon inside the tile, whatever size either is set to. */
@@ -59,6 +61,50 @@ export const mainTileStyles: CSSResultGroup = css`
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
+  .main-tile .main-readings { visibility: hidden; }
+  /* Above the tile face, on the exact place of the hidden copy. The buttons share the whole
+   * height of the tile, so each is as easy to hit as its size allows. */
+  .main-readings.live {
+    position: absolute;
+    z-index: 2;
+    inset: 0 0 0 auto;
+    align-items: stretch;
+    pointer-events: none;
+  }
+  .live > * { flex: 1 1 auto; }
+  .live > .reading-button { align-items: flex-end; }
+  .live > .reading-button:only-child { align-items: center; }
+  .live > .main-secondary { align-items: stretch; justify-content: flex-end; gap: 0; }
+  .live > .main-secondary > * { padding-left: 4px; padding-right: 4px; }
+  .live > .main-secondary > :first-child { padding-left: 12px; }
+  .live > .main-secondary > :last-child { padding-right: var(--readings-inset); }
+  .live > .main-secondary:only-child > * { align-items: center; }
+  .reading-button {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0 var(--readings-inset) 0 12px;
+    border: 0;
+    border-radius: var(--tile-border-radius);
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: end;
+    white-space: nowrap;
+    cursor: pointer;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .reading-button > :last-child { border-radius: 4px; transition: background-color 0.12s ease, box-shadow 0.12s ease; }
+  @media (hover: hover) {
+    .reading-button:hover > :last-child { --hover: color-mix(in srgb, var(--primary-color) 18%, var(--tile-face)); background: var(--hover); box-shadow: 0 0 0 3px var(--hover); }
+  }
+  .reading-button:active > :last-child { --hover: color-mix(in srgb, var(--primary-color) 28%, var(--tile-face)); background: var(--hover); box-shadow: 0 0 0 3px var(--hover); }
+
   .temperature-value { font-size: 22px; line-height: 25px; font-weight: 600; letter-spacing: -0.01em; }
   .temperature-value.missing { font-size: 14px; letter-spacing: 0; color: var(--family-error); }
   .main-secondary,
@@ -90,14 +136,16 @@ export const mainTileStyles: CSSResultGroup = css`
     .main-chips { --chip-pad: 6px; gap: 3px; }
   }
   @container space-hub (max-width: 330px) {
+    .main-wrap.flat-wrap { --readings-inset: 4px; }
     .main-disc { --disc: 42px; }
     .room-header .main-name { font-size: 16px; }
     .room-header .temperature-value { font-size: 22px; }
     .room-header .temperature-value.missing { font-size: 12px; }
   }
   @container space-hub (max-width: 300px) {
-    .main-inner { gap: 6px; padding: 4px 8px 4px 6px; }
-    .main-tile.flat .main-inner { gap: 6px; padding: 4px 2px; }
+    .main-wrap { --readings-inset: 8px; }
+    .main-inner { gap: 6px; padding-left: 6px; }
+    .main-tile.flat .main-inner { gap: 6px; padding-left: 2px; }
     .main-disc { --disc: 36px; }
     .main-name, .room-header .main-name { font-size: 15px; }
   }
